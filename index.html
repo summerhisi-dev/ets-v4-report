@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETS V4 — 投资报告</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --accent:#0f3460; --highlight:#e94560; --gold:#f5a623; --green:#28a745; --red:#dc3545; --blue:#4a90d9; --purple:#8b5cf6; --teal:#14b8a6; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6fa; color:#333; line-height:1.6; }
+  .header { background:linear-gradient(135deg,#0f3460,#1a5276); color:#fff; padding:32px 24px; }
+  .header-inner { max-width:900px; margin:0 auto; }
+  .header h1 { font-size:32px; font-weight:800; letter-spacing:1px; }
+  .header h1 span { color:#e94560; }
+  .header .subtitle { color:#b0c4de; font-size:14px; margin-top:4px; }
+  .hero-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:20px; }
+  .hero-card { background:rgba(255,255,255,0.1); backdrop-filter:blur(8px); border-radius:10px; padding:14px; text-align:center; }
+  .hero-card .val { font-size:26px; font-weight:800; }
+  .hero-card .lbl { font-size:11px; color:#b0c4de; margin-top:2px; }
+  .val-gold { color:#f5a623; } .val-green { color:#66bb6a; } .val-red { color:#ef9a9a; } .val-purple { color:#ce93d8; }
+  .nav { position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid #e0e0e0; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+  .nav-inner { max-width:900px; margin:0 auto; display:flex; overflow-x:auto; }
+  .nav button { padding:12px 20px; font-size:13px; font-weight:600; border:none; background:none; cursor:pointer; color:#888; border-bottom:3px solid transparent; white-space:nowrap; transition:all .2s; }
+  .nav button.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .nav button:hover { color:#333; }
+  .container { max-width:900px; margin:0 auto; padding:0 16px 60px; }
+  .section { display:none; } .section.active { display:block; }
+  .section-title { font-size:18px; font-weight:700; color:var(--accent); margin:32px 0 16px; padding-bottom:8px; border-bottom:2px solid var(--accent); }
+  .chart-box { background:#fff; border-radius:12px; border:1px solid #e8e8e8; padding:16px; box-shadow:0 1px 6px rgba(0,0,0,0.04); margin-bottom:20px; }
+  .chart-note { text-align:center; font-size:11px; color:#999; margin-top:8px; }
+  .metric-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:16px 0; }
+  .metric-card { background:#fff; border:1px solid #e8e8e8; border-radius:10px; padding:14px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,0.03); }
+  .metric-card .mv { font-size:22px; font-weight:800; color:var(--accent); }
+  .metric-card .mv.accent { color:var(--highlight); }
+  .metric-card .ml { font-size:11px; color:#888; margin-top:2px; }
+  .metric-card .ms { font-size:10px; color:#aaa; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 1px 6px rgba(0,0,0,0.04); font-size:13px; margin-bottom:16px; }
+  thead th { background:var(--accent); color:#fff; padding:10px 12px; font-weight:600; text-align:center; }
+  thead th:first-child { text-align:left; }
+  tbody td { padding:8px 12px; text-align:center; border-bottom:1px solid #f0f0f0; }
+  tbody td:first-child { text-align:left; font-weight:500; }
+  tbody tr:nth-child(even) { background:#fafbfc; }
+  .text-green { color:var(--green); } .text-red { color:var(--red); }
+  .bar-item { margin-bottom:12px; }
+  .bar-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+  .bar-track { background:#f0f0f0; border-radius:6px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:6px; }
+  .bar-sub { font-size:11px; color:#999; margin-top:2px; }
+  .risk-layer { display:flex; background:#fff; border:1px solid #e8e8e8; border-radius:10px; overflow:hidden; margin-bottom:8px; box-shadow:0 1px 3px rgba(0,0,0,0.03); }
+  .risk-layer .tag { width:56px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:16px; flex-shrink:0; }
+  .risk-layer .body { padding:10px 14px; flex:1; }
+  .risk-layer .body h4 { font-size:13px; font-weight:600; color:#333; }
+  .risk-layer .body p { font-size:11px; color:#777; margin-top:2px; }
+  .principle { display:flex; gap:12px; align-items:flex-start; margin-bottom:14px; }
+  .principle .num { width:32px; height:32px; border-radius:50%; background:#e8eef6; color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0; }
+  .principle h4 { font-size:13px; font-weight:600; margin-bottom:2px; }
+  .principle p { font-size:12px; color:#777; }
+  .phase-card { background:#fff; border:1px solid #e8e8e8; border-radius:12px; overflow:hidden; margin-bottom:12px; box-shadow:0 1px 4px rgba(0,0,0,0.03); }
+  .phase-header { display:flex; align-items:center; gap:10px; padding:12px 16px; background:#fafbfc; border-bottom:1px solid #f0f0f0; }
+  .phase-header .badge { padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; color:#fff; }
+  .phase-header .title { font-weight:700; color:var(--accent); font-size:14px; }
+  .phase-header .period { font-size:11px; color:#999; margin-left:auto; }
+  .phase-body { padding:14px 16px; }
+  .phase-body li { font-size:12px; color:#666; margin-bottom:4px; padding-left:14px; position:relative; list-style:none; }
+  .phase-body li::before { content:"\203A"; position:absolute; left:0; color:var(--blue); font-weight:700; }
+  .footer { text-align:center; font-size:11px; color:#aaa; padding:24px 0; border-top:1px solid #e8e8e8; margin-top:40px; }
+  @media(max-width:600px) {
+    .hero-metrics { grid-template-columns:repeat(2,1fr); }
+    .header h1 { font-size:24px; }
+    .hero-card .val { font-size:20px; }
+    .metric-grid { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="header"><div class="header-inner">
+  <h1>ETS <span>V4</span></h1>
+  <div class="subtitle">AI 驱动的加密货币合约量化交易系统 · Binance Futures · ETH + BTC + BNB + SOL</div>
+  <div class="hero-metrics">
+    <div class="hero-card"><div class="val val-gold">+61.8%</div><div class="lbl">18 个月总回报</div></div>
+    <div class="hero-card"><div class="val val-green">1.89</div><div class="lbl">Sharpe Ratio</div></div>
+    <div class="hero-card"><div class="val val-red">5.7%</div><div class="lbl">最大回撤</div></div>
+    <div class="hero-card"><div class="val val-purple">68%</div><div class="lbl">月度胜率 (13/19)</div></div>
+  </div>
+</div></div>
+<div class="nav"><div class="nav-inner">
+  <button class="active" onclick="showTab('overview')">业绩概览</button>
+  <button onclick="showTab('monthly')">月度收益</button>
+  <button onclick="showTab('breakdown')">多维拆解</button>
+  <button onclick="showTab('risk')">风控体系</button>
+  <button onclick="showTab('roadmap')">商业化路线</button>
+</div></div>
+<div class="container">
+<div id="sec-overview" class="section active">
+  <h2 class="section-title">资金增长曲线 (5,000U → 8,092U)</h2>
+  <div class="chart-box"><canvas id="equityChart" height="280"></canvas>
+  <div class="chart-note">2024-09 至 2026-03 · 四品种合并 · V5+V7 双策略 · 含手续费 0.04% + 滑点 0.03%</div></div>
+  <h2 class="section-title">三窗口回测对比</h2>
+  <table><thead><tr><th>指标</th><th>18 个月</th><th>近 3 个月</th><th>近 1 个月 *</th></tr></thead>
+  <tbody>
+    <tr><td>交易笔数</td><td>134</td><td>32</td><td>10 *</td></tr>
+    <tr><td>胜率</td><td>47.0%</td><td>43.8%</td><td>30.0% *</td></tr>
+    <tr><td>净收益</td><td>+3,092U</td><td>+965U</td><td>+110U *</td></tr>
+    <tr><td>月化收益率</td><td>3.44%</td><td>6.43%</td><td>2.19% *</td></tr>
+    <tr><td>年化收益率(复利)</td><td>50.0%</td><td>111.3%</td><td>29.7% *</td></tr>
+    <tr><td>Sharpe Ratio</td><td>1.89</td><td>2.25</td><td>1.04 *</td></tr>
+    <tr><td>最大回撤</td><td>5.7%</td><td>4.4%</td><td>1.7% *</td></tr>
+    <tr><td>Profit Factor</td><td>2.21</td><td>2.54</td><td>1.53 *</td></tr>
+    <tr><td>平均持仓</td><td>58.6h</td><td>46.6h</td><td>24.8h *</td></tr>
+    <tr><td>平均 R 倍数</td><td>0.57</td><td>0.55</td><td>0.44 *</td></tr>
+  </tbody></table>
+  <div class="chart-note">* 1 个月窗口 N&lt;30，仅供趋势参考</div>
+</div>
+<div id="sec-monthly" class="section">
+  <h2 class="section-title">月度收益率分布</h2>
+  <div class="chart-box"><canvas id="monthlyChart" height="260"></canvas></div>
+  <div class="metric-grid">
+    <div class="metric-card"><div class="mv">13/19</div><div class="ml">盈利月份</div><div class="ms">68% 月度胜率</div></div>
+    <div class="metric-card"><div class="mv">-3.3%</div><div class="ml">最大单月亏损</div><div class="ms">2025 年 8 月</div></div>
+    <div class="metric-card"><div class="mv accent">+11.3%</div><div class="ml">最大单月盈利</div><div class="ms">2026 年 2 月</div></div>
+    <div class="metric-card"><div class="mv">3.44%</div><div class="ml">平均月化收益</div><div class="ms">18 个月均值</div></div>
+  </div>
+  <h2 class="section-title">月度余额明细</h2>
+  <table><thead><tr><th>月份</th><th>余额</th><th>月收益</th><th>累计回报</th></tr></thead><tbody id="monthlyTable"></tbody></table>
+</div>
+<div id="sec-breakdown" class="section">
+  <h2 class="section-title">策略贡献 (18 个月)</h2>
+  <div class="chart-box">
+    <div class="bar-item"><div class="bar-label"><span>V5 趋势跟踪</span><span style="font-weight:700">+2,428U (78.5%)</span></div><div class="bar-track"><div class="bar-fill" style="width:78.5%;background:var(--blue)"></div></div><div class="bar-sub">91 笔 · ETH+BTC+BNB+SOL · 趋势行情</div></div>
+    <div class="bar-item"><div class="bar-label"><span>V7 均值回归</span><span style="font-weight:700">+664U (21.5%)</span></div><div class="bar-track"><div class="bar-fill" style="width:21.5%;background:var(--purple)"></div></div><div class="bar-sub">43 笔 · ETH 独有 · 高波动行情</div></div>
+  </div>
+  <h2 class="section-title">方向贡献</h2>
+  <div class="chart-box">
+    <div class="bar-item"><div class="bar-label"><span>Short（做空）— 核心盈利引擎</span><span style="font-weight:700;color:var(--green)">+2,278U (73.7%)</span></div><div class="bar-track"><div class="bar-fill" style="width:73.7%;background:var(--green)"></div></div><div class="bar-sub">73 笔 · 熊市 Short Alpha · 数据驱动不对称配置</div></div>
+    <div class="bar-item"><div class="bar-label"><span>Long（做多）— 辅助贡献</span><span style="font-weight:700">+814U (26.3%)</span></div><div class="bar-track"><div class="bar-fill" style="width:26.3%;background:var(--gold)"></div></div><div class="bar-sub">61 笔 · 半仓控制风险 · 捕捉反弹机会</div></div>
+  </div>
+  <h2 class="section-title">品种贡献</h2>
+  <div class="chart-box"><canvas id="symbolChart" height="200"></canvas><div class="chart-note">四品种分散降低组合波动 · ETH 为绝对主力 · BTC 保守阈值宁缺毋滥</div></div>
+  <h2 class="section-title">近 3 个月 vs 18 个月（当前优化配置表现）</h2>
+  <div class="metric-grid">
+    <div class="metric-card"><div class="mv accent">6.43%</div><div class="ml">近3M 月化收益</div><div class="ms">vs 18M: 3.44%</div></div>
+    <div class="metric-card"><div class="mv accent">2.25</div><div class="ml">近3M Sharpe</div><div class="ms">vs 18M: 1.89</div></div>
+    <div class="metric-card"><div class="mv">4.4%</div><div class="ml">近3M MaxDD</div><div class="ms">vs 18M: 5.7%</div></div>
+    <div class="metric-card"><div class="mv accent">2.54</div><div class="ml">近3M Profit Factor</div><div class="ms">vs 18M: 2.21</div></div>
+  </div>
+</div>
+<div id="sec-risk" class="section">
+  <h2 class="section-title">六层风控架构</h2><div id="riskLayers"></div>
+  <h2 class="section-title">风险指标一览</h2>
+  <div class="metric-grid">
+    <div class="metric-card"><div class="mv">5.7%</div><div class="ml">18M 最大回撤</div><div class="ms">约 285U / 5,000U</div></div>
+    <div class="metric-card"><div class="mv">-3.3%</div><div class="ml">最大单月亏损</div><div class="ms">2025-08 快速恢复</div></div>
+    <div class="metric-card"><div class="mv">0/134</div><div class="ml">风险池拒绝交易</div><div class="ms">配置安全有扩展空间</div></div>
+    <div class="metric-card"><div class="mv">1%/0.5%</div><div class="ml">每笔风险占比</div><div class="ms">V5: 1% / V7: 0.5%</div></div>
+    <div class="metric-card"><div class="mv">25%</div><div class="ml">总风险池上限</div><div class="ms">Risk-at-Loss 计算</div></div>
+    <div class="metric-card"><div class="mv">24h</div><div class="ml">连亏4笔自动暂停</div><div class="ms">硬编码熔断机制</div></div>
+  </div>
+  <h2 class="section-title">风控设计理念</h2>
+  <div class="chart-box">
+    <div class="principle"><div class="num">1</div><div><h4>风控优先于收益</h4><p>所有策略参数优化时，MaxDD 下降的权重高于 PnL 上升。宁可少赚 10%，也不接受多 5% 的回撤。</p></div></div>
+    <div class="principle"><div class="num">2</div><div><h4>数据否决制</h4><p>每个改动必须有回测数据支撑。47 条决策记录中，超过 80% 的优化假设因统计数据不支持而被果断放弃。</p></div></div>
+    <div class="principle"><div class="num">3</div><div><h4>代码化执行，零人工干预</h4><p>风控规则全部硬编码在系统中，不依赖交易员的纪律和情绪。系统说停就停，没有商量余地。</p></div></div>
+  </div>
+</div>
+<div id="sec-roadmap" class="section">
+  <h2 class="section-title">三阶段商业化路线</h2><div id="phases"></div>
+  <h2 class="section-title">SaaS 市场机会</h2>
+  <div class="metric-grid">
+    <div class="metric-card"><div class="mv accent">500万+</div><div class="ml">全球加密合约交易者</div><div class="ms">年增长 30%</div></div>
+    <div class="metric-card"><div class="mv">$49-299</div><div class="ml">月订阅价格</div><div class="ms">+ 利润分成 10-20%</div></div>
+    <div class="metric-card"><div class="mv">$1,200-3,600</div><div class="ml">预计用户 LTV</div><div class="ms">12-24 个月留存</div></div>
+    <div class="metric-card"><div class="mv">半山智谷</div><div class="ml">初始分发渠道</div><div class="ms">AI 创业社区 + KOL</div></div>
+  </div>
+  <h2 class="section-title">资金用途</h2>
+  <div class="chart-box">
+    <div class="bar-item"><div class="bar-label"><span style="font-weight:600">实盘交易资金</span><span style="color:var(--accent);font-weight:700">40%</span></div><div class="bar-track"><div class="bar-fill" style="width:40%;background:var(--accent)"></div></div><div class="bar-sub">从 5,000U 扩展至 50,000U+，建立可验证的业绩记录</div></div>
+    <div class="bar-item"><div class="bar-label"><span style="font-weight:600">SaaS 平台开发</span><span style="color:var(--accent);font-weight:700">30%</span></div><div class="bar-track"><div class="bar-fill" style="width:30%;background:var(--blue)"></div></div><div class="bar-sub">多租户架构、支付集成、合规建设、用户界面</div></div>
+    <div class="bar-item"><div class="bar-label"><span style="font-weight:600">市场拓展</span><span style="color:var(--accent);font-weight:700">15%</span></div><div class="bar-track"><div class="bar-fill" style="width:15%;background:var(--teal)"></div></div><div class="bar-sub">社区建设、KOL 合作、品牌推广</div></div>
+    <div class="bar-item"><div class="bar-label"><span style="font-weight:600">团队扩充</span><span style="color:var(--accent);font-weight:700">15%</span></div><div class="bar-track"><div class="bar-fill" style="width:15%;background:var(--purple)"></div></div><div class="bar-sub">全栈工程师、量化研究员、运营人员</div></div>
+  </div>
+</div>
+</div>
+<div class="footer">ETS V4 Investor Brief · Confidential · 2026-03-22<br>回测数据基于 2024-09 至 2026-03 Binance Futures 历史行情 · 含手续费 0.04% + 滑点 0.03%</div>
+<script>
+function showTab(id){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));document.getElementById('sec-'+id).classList.add('active');event.target.classList.add('active');window.scrollTo({top:document.querySelector('.nav').offsetTop,behavior:'smooth'})}
+var dailyEquity=[["24-09",5000],["24-10",5041],["24-11-10",5140],["24-11-12",5289],["24-11-15",5237],["24-11-28",5394],["24-12-07",5531],["24-12-10",5477],["25-01-20",5451],["25-01-28",5504],["25-02-03",5709],["25-02-19",5731],["25-03-03",5868],["25-03-29",6013],["25-04-08",6053],["25-04-23",5893],["25-04-27",5866],["25-05-10",6157],["25-05-14",6283],["25-05-18",6037],["25-05-19",6125],["25-06-13",6084],["25-07-11",6174],["25-07-18",6389],["25-07-22",6472],["25-08-02",6469],["25-08-20",6317],["25-08-26",6261],["25-09-13",6321],["25-09-30",6271],["25-10-08",6344],["25-10-13",6202],["25-11-05",6345],["25-11-14",6747],["25-11-21",7013],["25-11-27",6890],["25-12-02",7040],["25-12-06",7068],["25-12-20",7159],["25-12-22",7130],["26-01-02",7022],["26-01-19",7042],["26-01-30",7336],["26-02-01",7634],["26-02-06",8066],["26-02-17",7982],["26-02-28",8165],["26-03-07",8182],["26-03-13",8092]];
+var monthlyReturns=[{m:"2024-10",r:0.81,b:5041},{m:"2024-11",r:7.01,b:5394},{m:"2024-12",r:1.54,b:5477},{m:"2025-01",r:0.01,b:5478},{m:"2025-02",r:4.62,b:5731},{m:"2025-03",r:4.91,b:6013},{m:"2025-04",r:-2.44,b:5866},{m:"2025-05",r:4.59,b:6135},{m:"2025-06",r:-0.84,b:6084},{m:"2025-07",r:6.38,b:6472},{m:"2025-08",r:-3.26,b:6261},{m:"2025-09",r:0.16,b:6271},{m:"2025-10",r:-1.10,b:6202},{m:"2025-11",r:11.10,b:6890},{m:"2025-12",r:3.48,b:7130},{m:"2026-01",r:2.89,b:7336},{m:"2026-02",r:11.30,b:8165},{m:"2026-03",r:-0.89,b:8092}];
+new Chart(document.getElementById('equityChart'),{type:'line',data:{labels:dailyEquity.map(function(d){return d[0]}),datasets:[{data:dailyEquity.map(function(d){return d[1]}),borderColor:'#0f3460',borderWidth:2,fill:true,backgroundColor:'rgba(15,52,96,0.08)',pointRadius:0,tension:0.3}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.raw.toLocaleString()+' USDT'}}}},scales:{x:{ticks:{font:{size:10},maxTicksLimit:10},grid:{display:false}},y:{min:4800,ticks:{font:{size:10},callback:function(v){return v.toLocaleString()}},grid:{color:'#f5f5f5'}}}}});
+new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:monthlyReturns.map(function(d){return d.m.slice(2)}),datasets:[{data:monthlyReturns.map(function(d){return d.r}),backgroundColor:monthlyReturns.map(function(d){return d.r>=0?'#28a745':'#dc3545'}),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.raw+'%'}}}},scales:{x:{ticks:{font:{size:10}},grid:{display:false}},y:{ticks:{font:{size:10},callback:function(v){return v+'%'}},grid:{color:'#f5f5f5'}}}}});
+new Chart(document.getElementById('symbolChart'),{type:'bar',data:{labels:['ETH','BNB','SOL','BTC'],datasets:[{data:[2376,351,262,103],backgroundColor:['#4a90d9','#14b8a6','#8b5cf6','#f5a623'],borderRadius:6}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return '+'+c.raw+'U'}}}},scales:{x:{ticks:{font:{size:10},callback:function(v){return v+'U'}},grid:{color:'#f5f5f5'}},y:{ticks:{font:{size:12,weight:'bold'}},grid:{display:false}}}}});
+var tb=document.getElementById('monthlyTable');monthlyReturns.forEach(function(d){var cum=((d.b/5000-1)*100).toFixed(1);var cls=d.r>=0?'text-green':'text-red';tb.innerHTML+='<tr><td>'+d.m+'</td><td style="font-family:monospace">'+d.b.toLocaleString()+'U</td><td class="'+cls+'" style="font-family:monospace">'+(d.r>=0?'+':'')+d.r+'%</td><td style="font-family:monospace;color:var(--accent)">+'+cum+'%</td></tr>'});
+var layers=[{l:"L1",n:"Guardian 安全层",d:"8 条预交易规则：仓位限制、风险池容量、方向偏重、冷却期、日交易上限",c:"#0f3460"},{l:"L2",n:"Risk-at-Loss 风险池",d:"按真实风险敞口计算（非保证金），25% 总池 + 15% 单品种上限",c:"#1a5276"},{l:"L3",n:"Fixed Risk% 仓位管理",d:"V5 每笔风险 1%，V7 每笔 0.5%，止损距离越宽仓位越小",c:"#2471a3"},{l:"L4",n:"ATR 自适应止损",d:"基于波动率，品种独立优化：ETH ×1.5 / BTC ×2.5 / BNB ×2.0 / SOL ×1.5",c:"#2e86c1"},{l:"L5",n:"多级熔断",d:"日亏 -10% / 周亏 -18% / 月亏 -25% / 连亏 4 笔暂停 24 小时",c:"#3498db"},{l:"L6",n:"持仓对账 + 止损健康检查",d:"每 5 分钟交易所与数据库同步，自动检测并补放缺失止损单",c:"#5dade2"}];var rl=document.getElementById('riskLayers');layers.forEach(function(r){rl.innerHTML+='<div class="risk-layer"><div class="tag" style="background:'+r.c+'">'+r.l+'</div><div class="body"><h4>'+r.n+'</h4><p>'+r.d+'</p></div></div>'});
+var phases=[{ph:"Phase 1",t:"自营交易验证",p:"当前 — 2026 Q2",s:"进行中",sc:"#28a745",items:["扩大实盘测试资金至 10,000-50,000U","建立 3-6 个月可验证的实盘 track record","持续策略迭代（OI 因子、ML Regime）","消除技术风险，验证系统稳定性"]},{ph:"Phase 2",t:"SaaS 平台化",p:"2026 Q3 — 2027 Q1",s:"规划中",sc:"#f5a623",items:["交易引擎改造为多租户架构","策略市场 + 一键部署 + 风控看板","订阅制 $49-299/月 + 利润分成 10-20%","初期目标用户：东南亚华人交易者社区"]},{ph:"Phase 3",t:"量化基金",p:"2027 年+",s:"远期",sc:"#4a90d9",items:["基于 SaaS 平台的 track record 募资","合规化运营，接入机构资金","SaaS 作为策略孵化和用户触达前置通道","目标 AUM: $1M+"]}];var pe=document.getElementById('phases');phases.forEach(function(p){pe.innerHTML+='<div class="phase-card"><div class="phase-header"><span class="badge" style="background:'+p.sc+'">'+p.s+'</span><span class="title">'+p.ph+': '+p.t+'</span><span class="period">'+p.p+'</span></div><div class="phase-body"><ul>'+p.items.map(function(i){return '<li>'+i+'</li>'}).join('')+'</ul></div></div>'});
+</script>
+</body>
+</html>
